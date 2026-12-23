@@ -97,36 +97,46 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    // Verificar se o elemento está visível na viewport
-    function isElementInViewport(el) {
-        const rect = el.getBoundingClientRect();
-        return (
-            rect.top <= (window.innerHeight || document.documentElement.clientHeight) * 0.8
-        );
-    }
+    // Ampliar as imagens dos projetos
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImage = lightbox.querySelector('.lightbox-image');
 
-    // Verificar visibilidade das barras de habilidades ao rolar
-    function checkSkillsVisibility() {
-        const skillsSection = document.getElementById('habilidades');
-        
-        if (skillsSection && isElementInViewport(skillsSection)) {
-            animateSkillBars();
-            window.removeEventListener('scroll', checkSkillsVisibility);
+    document.querySelectorAll('.project-image').forEach(button => {
+        button.addEventListener('click', function() {
+            const image = button.querySelector('img');
+            lightboxImage.src = image.src;
+            lightboxImage.alt = image.alt;
+            lightboxImage.classList.remove('zoomed');
+            lightbox.showModal();
+        });
+    });
+
+    // Clicar na imagem alterna entre caber na tela e tamanho real; clicar fora fecha
+    lightbox.addEventListener('click', function(e) {
+        if (e.target === lightboxImage) {
+            lightboxImage.classList.toggle('zoomed');
+        } else {
+            lightbox.close();
         }
-    }
-
-    // Adicionar evento de rolagem para verificar visibilidade
-    window.addEventListener('scroll', checkSkillsVisibility);
-    
-    // Verificar visibilidade inicial
-    checkSkillsVisibility();
+    });
 
     // Validação do formulário de contato
     const contactForm = document.getElementById('contact-form');
-    const formSuccess = document.getElementById('form-success');
+    const formStatus = document.getElementById('form-status');
+
+    function showFormStatus(type, message) {
+        formStatus.className = 'form-status ' + type;
+        formStatus.textContent = message;
+    }
 
     if (contactForm) {
-        contactForm.addEventListener('submit', function (e) {
+        // Usa as mensagens de erro da página em vez dos avisos do navegador
+        contactForm.noValidate = true;
+
+        contactForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            showFormStatus('', '');
+
             // Reset error messages
             document.querySelectorAll('.error-message').forEach(el => {
                 el.style.display = 'none';
@@ -171,18 +181,33 @@ document.addEventListener('DOMContentLoaded', function() {
                 isValid = false;
             }
     
-            if (!isValid) {
-                e.preventDefault(); // Impede envio só se inválido
-            } else {
-                // Exibe feedback de sucesso (opcional, o Formspree também envia resposta)
-                formSuccess.style.display = 'block';
-                formSuccess.textContent = 'Mensagem enviada com sucesso! Obrigado pelo contato.';
-    
-                setTimeout(() => {
-                    formSuccess.style.display = 'none';
-                }, 5000);
-    
-                // Permite envio para o Formspree normalmente
+            if (!isValid) return;
+
+            const submitButton = contactForm.querySelector('button[type="submit"]');
+            submitButton.disabled = true;
+            submitButton.textContent = 'Enviando...';
+
+            try {
+                // Endpoint AJAX do FormSubmit: responde em JSON, sem sair da página
+                const response = await fetch(contactForm.action.replace('formsubmit.co/', 'formsubmit.co/ajax/'), {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json' },
+                    body: new FormData(contactForm)
+                });
+                const result = await response.json();
+
+                if (!response.ok || String(result.success) !== 'true') {
+                    throw new Error(result.message || 'Falha no envio');
+                }
+
+                contactForm.reset();
+                showFormStatus('success', 'Mensagem enviada com sucesso! Obrigado pelo contato.');
+            } catch (error) {
+                console.error('Erro ao enviar o formulário:', error);
+                showFormStatus('error', 'Não foi possível enviar a mensagem. Tente novamente ou escreva para gustavojacob81@gmail.com.');
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = 'Enviar Mensagem';
             }
         });
     }
