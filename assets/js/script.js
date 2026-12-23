@@ -268,15 +268,22 @@ document.addEventListener('DOMContentLoaded', function() {
             submitButton.textContent = 'Enviando...';
 
             try {
-                // Endpoint AJAX do FormSubmit: responde em JSON, sem sair da página
-                const response = await fetch(contactForm.action.replace('formsubmit.co/', 'formsubmit.co/ajax/'), {
+                // API própria, na pasta backend/
+                const response = await fetch(contactForm.action, {
                     method: 'POST',
-                    headers: { 'Accept': 'application/json' },
-                    body: new FormData(contactForm)
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(Object.fromEntries(new FormData(contactForm))),
+                    signal: AbortSignal.timeout(15000)
                 });
+
+                if (response.status === 429) {
+                    showFormStatus('error', 'Você enviou muitas mensagens seguidas. Aguarde alguns minutos e tente de novo.');
+                    return;
+                }
+
                 const result = await response.json();
 
-                if (!response.ok || String(result.success) !== 'true') {
+                if (!response.ok || !result.success) {
                     throw new Error(result.message || 'Falha no envio');
                 }
 

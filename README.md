@@ -13,7 +13,7 @@ Estudante de Análise e Desenvolvimento de Sistemas, em processo de construção
 - Tema claro/escuro
 - Layout responsivo (mobile, tablet e desktop)
 - Imagens dos projetos ampliáveis
-- Formulário de contato (via [FormSubmit](https://formsubmit.co/))
+- Formulário de contato (via [API própria](backend/README.md), em Node.js na Vercel)
 - Botão de "voltar ao topo"
 
 ## Tecnologias

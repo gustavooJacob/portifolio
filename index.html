@@ -186,28 +186,33 @@
                 <p>Conte sobre a vaga ou o projeto pelo formulário, ou escreva direto para o meu email.</p>
                 <a class="mail" href="mailto:gustavojacob81@gmail.com">gustavojacob81@gmail.com</a>
             </div>
-            <form id="contact-form" class="contact-form" action="https://formsubmit.co/gustavojacob81@gmail.com" method="POST">
+            <form id="contact-form" class="contact-form" action="https://portifolio-backend-black.vercel.app/api/contato" method="POST">
                 <div class="form-row">
                     <div>
                         <label for="nome">Nome</label>
-                        <input type="text" id="nome" name="nome" autocomplete="name" required aria-describedby="nome-error">
+                        <input type="text" id="nome" name="nome" maxlength="100" autocomplete="name" required aria-describedby="nome-error">
                         <span class="error-message" id="nome-error"></span>
                     </div>
                     <div>
                         <label for="email">Email</label>
-                        <input type="email" id="email" name="email" autocomplete="email" required aria-describedby="email-error">
+                        <input type="email" id="email" name="email" maxlength="254" autocomplete="email" required aria-describedby="email-error">
                         <span class="error-message" id="email-error"></span>
                     </div>
                 </div>
                 <div>
                     <label for="assunto">Assunto</label>
-                    <input type="text" id="assunto" name="assunto" required aria-describedby="assunto-error">
+                    <input type="text" id="assunto" name="assunto" maxlength="150" required aria-describedby="assunto-error">
                     <span class="error-message" id="assunto-error"></span>
                 </div>
                 <div>
                     <label for="mensagem">Mensagem</label>
-                    <textarea id="mensagem" name="mensagem" rows="5" required aria-describedby="mensagem-error"></textarea>
+                    <textarea id="mensagem" name="mensagem" rows="5" maxlength="5000" required aria-describedby="mensagem-error"></textarea>
                     <span class="error-message" id="mensagem-error"></span>
+                </div>
+                <!-- Campo escondido contra robôs: pessoas não veem nem preenchem -->
+                <div class="sr-only" aria-hidden="true">
+                    <label for="website">Não preencha este campo</label>
+                    <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
                 </div>
                 <button type="submit" class="btn btn-blue">Enviar Mensagem</button>
                 <div id="form-status" class="form-status" role="status"></div>
