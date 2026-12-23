@@ -2,25 +2,6 @@ document.addEventListener('DOMContentLoaded', function() {
     // Atualizar o ano atual no rodapé
     document.getElementById('current-year').textContent = new Date().getFullYear();
 
-    // Menu mobile toggle
-    const mobileMenuToggle = document.querySelector('.mobile-menu-toggle');
-    const mobileMenu = document.querySelector('.mobile-menu');
-
-    if (mobileMenuToggle) {
-        mobileMenuToggle.addEventListener('click', function() {
-            mobileMenuToggle.classList.toggle('active');
-            mobileMenu.classList.toggle('active');
-        });
-    }
-
-    // Fechar menu mobile ao clicar em um link
-    document.querySelectorAll('.mobile-nav-link').forEach(link => {
-        link.addEventListener('click', function() {
-            mobileMenuToggle.classList.remove('active');
-            mobileMenu.classList.remove('active');
-        });
-    });
-
     // Alternar tema claro/escuro
     const themeToggle = document.querySelector('.theme-toggle');
     
@@ -49,16 +30,6 @@ document.addEventListener('DOMContentLoaded', function() {
         icon.classList.add('fa-sun');
     }
 
-    // Efeito de scroll no header
-    const header = document.querySelector('.header');
-    window.addEventListener('scroll', function() {
-        if (window.scrollY > 50) {
-            header.classList.add('scrolled');
-        } else {
-            header.classList.remove('scrolled');
-        }
-    });
-
     // Botão voltar ao topo
     const backToTopButton = document.getElementById('back-to-top');
     
@@ -86,7 +57,9 @@ document.addEventListener('DOMContentLoaded', function() {
             const targetElement = document.querySelector(targetId);
             
             if (targetElement) {
-                const headerHeight = document.querySelector('.header').offsetHeight;
+                const header = document.querySelector('.header');
+                // No celular, parte da barra fica fora da tela (top negativo)
+                const headerHeight = header.offsetHeight + Math.min(0, parseFloat(getComputedStyle(header).top) || 0);
                 const targetPosition = targetElement.getBoundingClientRect().top + window.pageYOffset - headerHeight;
                 
                 window.scrollTo({
@@ -96,6 +69,113 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     });
+
+    // Barra: se solta da página ao rolar e marca a seção atual
+    const siteHeader = document.querySelector('.header');
+    const navMarker = document.querySelector('.nav-marker');
+    const navLinks = [...document.querySelectorAll('.nav a')];
+    const navSections = navLinks.map(link => document.querySelector(link.getAttribute('href')));
+    let headerFrame = 0;
+
+    function updateHeader() {
+        headerFrame = 0;
+        siteHeader.classList.toggle('scrolled', window.scrollY > 10);
+
+        const line = window.innerHeight * 0.4;
+        const atBottom = window.scrollY > 10 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+        const current = atBottom
+            ? navSections.length - 1
+            : navSections.findLastIndex(section => section.getBoundingClientRect().top <= line);
+
+        navLinks.forEach((link, index) => {
+            if (index === current) link.setAttribute('aria-current', 'location');
+            else link.removeAttribute('aria-current');
+        });
+
+        navMarker.classList.toggle('visible', current >= 0);
+        if (current >= 0) {
+            navMarker.style.setProperty('--marker-x', navLinks[current].offsetLeft + 'px');
+            navMarker.style.setProperty('--marker-width', navLinks[current].offsetWidth + 'px');
+        }
+    }
+
+    function requestHeaderUpdate() {
+        if (!headerFrame) headerFrame = requestAnimationFrame(updateHeader);
+    }
+
+    window.addEventListener('scroll', requestHeaderUpdate, { passive: true });
+    window.addEventListener('resize', requestHeaderUpdate);
+    document.fonts.ready.then(updateHeader);
+    updateHeader();
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    // Ícones da abertura: de tempos em tempos, um deles muda para um quadradinho vazio
+    const tilesGrid = document.querySelector('.tiles');
+    const movingTiles = [...tilesGrid.querySelectorAll('.tile:not(.t-emoji)')];
+    const smallScreen = window.matchMedia('(max-width: 860px)');
+    let tilesVisible = false;
+    let lastTile = null;
+
+    function freeCells() {
+        const taken = new Set();
+        tilesGrid.querySelectorAll('.tile').forEach(tile => {
+            const style = getComputedStyle(tile);
+            const row = parseInt(style.gridRowStart);
+            const column = parseInt(style.gridColumnStart);
+            const size = tile.classList.contains('t-emoji') ? 2 : 1;
+            for (let r = row; r < row + size; r++) {
+                for (let c = column; c < column + size; c++) taken.add(r + '/' + c);
+            }
+        });
+
+        // Na tela grande, as bordas da grade ficam livres para respirar
+        const [firstRow, lastRow, firstColumn, lastColumn] = smallScreen.matches ? [1, 5, 1, 6] : [2, 6, 2, 7];
+        const free = [];
+        for (let r = firstRow; r <= lastRow; r++) {
+            for (let c = firstColumn; c <= lastColumn; c++) {
+                if (!taken.has(r + '/' + c)) free.push([r, c]);
+            }
+        }
+        return free;
+    }
+
+    const pickRandom = list => list[Math.floor(Math.random() * list.length)];
+
+    function moveOneTile() {
+        if (!tilesVisible || document.hidden || reducedMotion.matches) return;
+
+        const tile = pickRandom(movingTiles.filter(item => item !== lastTile));
+        lastTile = tile;
+        tile.classList.add('is-away');
+
+        setTimeout(() => {
+            const [row, column] = pickRandom(freeCells());
+            tile.style.gridArea = row + ' / ' + column;
+            tile.classList.remove('is-away');
+        }, 650);
+    }
+
+    new IntersectionObserver(entries => {
+        tilesVisible = entries[entries.length - 1].isIntersecting;
+    }).observe(tilesGrid);
+
+    // A grade muda de tamanho no celular: volta às posições do CSS
+    smallScreen.addEventListener('change', () => {
+        movingTiles.forEach(tile => tile.style.gridArea = '');
+    });
+
+    setInterval(moveOneTile, 2200);
+
+    // Seta "clique para ampliar": desenha quando aparece na tela
+    const note = document.querySelector('.note');
+    note.classList.add('will-draw');
+    new IntersectionObserver((entries, observer) => {
+        if (entries.some(entry => entry.isIntersecting)) {
+            note.classList.add('is-drawn');
+            observer.disconnect();
+        }
+    }, { threshold: 0.8 }).observe(note);
 
     // Ampliar as imagens dos projetos
     const lightbox = document.getElementById('lightbox');
